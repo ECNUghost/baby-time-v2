@@ -53,6 +53,19 @@ body {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
+/* 距离上一次喝奶提示样式 */
+.last-feed-reminder {
+  background-color: #e3f2fd;
+  color: #1976d2;
+  padding: 10px 15px;
+  border-radius: 8px;
+  margin: 15px 0;
+  font-size: 1rem;
+  font-weight: 500;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  border-left: 4px solid #2196f3;
+}
+
 .feed-record h2 {
   color: #2c3e50;
   margin-bottom: 20px;
@@ -102,57 +115,115 @@ body {
   background-color: #2980b9;
 }
 
+/* 删除按钮样式 */
+.delete-button {
+  background-color: #e74c3c;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  margin-top: 5px;
+  align-self: flex-end;
+}
+
+.delete-button:hover {
+  background-color: #c0392b;
+}
+
 /* 历史记录组件样式 */
 .feed-history {
-  background-color: #f8f9fa;
-  padding: 25px;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  background-color: #fff;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 20px;
+  text-align: center;
 }
 
 .feed-history h2 {
   color: #2c3e50;
   margin-bottom: 20px;
-  font-size: 1.5rem;
 }
 
 .no-records {
-  text-align: center;
-  color: #888;
-  padding: 20px;
+  color: #7f8c8d;
+  font-style: italic;
 }
 
-.records-list {
+/* 日期分组样式 */
+.date-group {
+  margin-bottom: 25px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.date-header {
+  background-color: #3498db;
+  color: white;
+  padding: 12px 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.date-title {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.date-stats {
+  display: flex;
+  gap: 15px;
+  font-size: 0.9rem;
+}
+
+.stat-item {
+  background-color: rgba(255, 255, 255, 0.2);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.day-records-list {
+  background-color: #f8f9fa;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 10px;
 }
 
 .record-item {
   background-color: white;
-  padding: 18px;
   border-radius: 8px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  padding: 15px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  text-align: left;
 }
 
 .record-time {
+  font-weight: 600;
+  color: #34495e;
   font-size: 1.1rem;
-  font-weight: 500;
-  color: #2c3e50;
 }
 
 .record-amount {
-  color: #3498db;
+  margin-top: 5px;
+  color: #27ae60;
   font-weight: 500;
 }
 
 .record-interval {
-  color: #888;
-  font-size: 0.9rem;
   margin-top: 5px;
+  color: #7f8c8d;
+  font-size: 0.9rem;
 }
 
 /* 响应式设计 */

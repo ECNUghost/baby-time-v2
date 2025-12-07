@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase测试</title>
+    <!-- 使用Firebase 8兼容模式，支持全局firebase对象 -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .test-section { margin: 20px 0; padding: 20px; border: 1px solid #ccc; border-radius: 5px; }
+        button { background-color: #4CAF50; color: white; padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
+        button:hover { background-color: #45a049; }
+        .log { background-color: #f5f5f5; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: monospace; font-size: 12px; max-height: 300px; overflow-y: auto; }
+        input { padding: 10px; margin: 5px; border: 1px solid #ccc; border-radius: 5px; width: calc(100% - 22px); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Firebase连接和数据操作测试</h1>
+        
+        <div class="test-section">
+            <h2>1. 初始化Firebase</h2>
+            <button onclick="initFirebase()">初始化Firebase</button>
+            <div id="init-log" class="log"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>2. 添加测试数据</h2>
+            <input type="number" id="test-amount" placeholder="奶量(ml)" value="120">
+            <button onclick="addTestData()">添加测试记录</button>
+            <div id="add-log" class="log"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>3. 获取所有数据</h2>
+            <button onclick="getData()">获取所有记录</button>
+            <div id="get-log" class="log"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>4. 实时监听数据</h2>
+            <button onclick="startListening()">开始监听</button>
+            <button onclick="stopListening()">停止监听</button>
+            <div id="listen-log" class="log"></div>
+        </div>
+    </div>
+    
+    <script>
+        // 你的Firebase配置
+        const firebaseConfig = {
+            apiKey: "AIzaSyAS3iMwgW-bK5jQjsIm9sd542Y29zv0zmI",
+            authDomain: "baby-time-app.firebaseapp.com",
+            databaseURL: "https://baby-time-app-default-rtdb.firebaseio.com",
+            projectId: "baby-time-app",
+            storageBucket: "baby-time-app.firebasestorage.app",
+            messagingSenderId: "86954548926",
+            appId: "1:86954548926:web:1bf95b00fa88b33ba388ef",
+            measurementId: "G-PFD54X8EQR"
+        };
+        
+        let app, db, unsubscribe = null;
+        
+        // 日志函数
+        function log(elementId, message) {
+            const logElement = document.getElementById(elementId);
+            const timestamp = new Date().toLocaleTimeString();
+            logElement.innerHTML += `<p>[${timestamp}] ${message}</p>`;
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+        
+        // 1. 初始化Firebase
+        function initFirebase() {
+            const logId = 'init-log';
+            log(logId, '开始初始化Firebase...');
+            
+            try {
+                // 初始化Firebase
+                app = firebase.initializeApp(firebaseConfig);
+                log(logId, 'Firebase应用初始化成功');
+                
+                // 获取Firestore实例
+                db = firebase.firestore(app);
+                log(logId, 'Firestore实例获取成功');
+                
+                // 测试连接
+                db.collection('test').add({ test: 'connection' })
+                    .then(docRef => {
+                        log(logId, `Firestore连接测试成功，文档ID: ${docRef.id}`);
+                        // 删除测试文档
+                        return docRef.delete();
+                    })
+                    .then(() => {
+                        log(logId, '测试文档已删除');
+                    })
+                    .catch(error => {
+                        log(logId, `Firestore连接测试失败: ${error.message}`);
+                        log(logId, `错误代码: ${error.code}`);
+                    });
+                
+            } catch (error) {
+                log(logId, `初始化失败: ${error.message}`);
+            }
+        }
+        
+        // 2. 添加测试数据
+        function addTestData() {
+            const logId = 'add-log';
+            
+            if (!db) {
+                log(logId, '请先初始化Firebase');
+                return;
+            }
+            
+            const amount = document.getElementById('test-amount').value;
+            
+            log(logId, `开始添加测试数据，奶量: ${amount}ml`);
+            
+            const recordToSave = {
+                time: new Date().toISOString(),
+                amount: parseInt(amount)
+            };
+            
+            db.collection('feedRecords').add(recordToSave)
+                .then(docRef => {
+                    log(logId, `数据添加成功，文档ID: ${docRef.id}`);
+                    log(logId, `保存的数据: ${JSON.stringify(recordToSave)}`);
+                })
+                .catch(error => {
+                    log(logId, `数据添加失败: ${error.message}`);
+                    log(logId, `错误代码: ${error.code}`);
+                });
+        }
+        
+        // 3. 获取所有数据
+        function getData() {
+            const logId = 'get-log';
+            
+            if (!db) {
+                log(logId, '请先初始化Firebase');
+                return;
+            }
+            
+            log(logId, '开始获取所有数据...');
+            
+            db.collection('feedRecords')
+                .orderBy('time', 'desc')
+                .get()
+                .then(querySnapshot => {
+                    log(logId, `查询成功，共找到 ${querySnapshot.size} 条记录`);
+                    
+                    querySnapshot.forEach(doc => {
+                        log(logId, `文档ID: ${doc.id}`);
+                        log(logId, `数据: ${JSON.stringify(doc.data())}`);
+                    });
+                    
+                    if (querySnapshot.size === 0) {
+                        log(logId, '没有找到任何记录');
+                    }
+                })
+                .catch(error => {
+                    log(logId, `查询失败: ${error.message}`);
+                    log(logId, `错误代码: ${error.code}`);
+                });
+        }
+        
+        // 4. 实时监听数据
+        function startListening() {
+            const logId = 'listen-log';
+            
+            if (!db) {
+                log(logId, '请先初始化Firebase');
+                return;
+            }
+            
+            if (unsubscribe) {
+                log(logId, '已经在监听中');
+                return;
+            }
+            
+            log(logId, '开始实时监听数据...');
+            
+            unsubscribe = db.collection('feedRecords')
+                .orderBy('time', 'desc')
+                .onSnapshot(
+                    querySnapshot => {
+                        log(logId, `监听更新，共 ${querySnapshot.size} 条记录`);
+                        
+                        querySnapshot.forEach(doc => {
+                            log(logId, `文档ID: ${doc.id}, 数据: ${JSON.stringify(doc.data())}`);
+                        });
+                    },
+                    error => {
+                        log(logId, `监听失败: ${error.message}`);
+                        log(logId, `错误代码: ${error.code}`);
+                        unsubscribe = null;
+                    }
+                );
+        }
+        
+        function stopListening() {
+            const logId = 'listen-log';
+            
+            if (!unsubscribe) {
+                log(logId, '没有在监听中');
+                return;
+            }
+            
+            unsubscribe();
+            unsubscribe = null;
+            log(logId, '已停止监听');
+        }
+    </script>
+</body>
+</html>

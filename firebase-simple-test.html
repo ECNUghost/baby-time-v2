@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase简化测试</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .log { background-color: #f5f5f5; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: monospace; font-size: 14px; }
+        button { background-color: #4CAF50; color: white; padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
+        button:hover { background-color: #45a049; }
+    </style>
+</head>
+<body>
+    <h1>Firebase连接和配置检查</h1>
+    
+    <h2>1. 检查Firebase配置</h2>
+    <button onclick="checkFirebaseConfig()">检查配置</button>
+    <div id="config-log" class="log"></div>
+    
+    <h2>2. 检查Firestore状态</h2>
+    <button onclick="checkFirestoreStatus()">检查Firestore</button>
+    <div id="firestore-log" class="log"></div>
+    
+    <h2>3. 手动添加数据（REST API）</h2>
+    <button onclick="addDataWithRest()">使用REST API添加数据</button>
+    <div id="rest-log" class="log"></div>
+    
+    <script>
+        // 你的Firebase配置
+        const firebaseConfig = {
+            apiKey: "AIzaSyAS3iMwgW-bK5jQjsIm9sd542Y29zv0zmI",
+            authDomain: "baby-time-app.firebaseapp.com",
+            databaseURL: "https://baby-time-app-default-rtdb.firebaseio.com",
+            projectId: "baby-time-app",
+            storageBucket: "baby-time-app.firebasestorage.app",
+            messagingSenderId: "86954548926",
+            appId: "1:86954548926:web:1bf95b00fa88b33ba388ef",
+            measurementId: "G-PFD54X8EQR"
+        };
+        
+        // 日志函数
+        function log(elementId, message) {
+            const logElement = document.getElementById(elementId);
+            const timestamp = new Date().toLocaleTimeString();
+            logElement.innerHTML += `<p>[${timestamp}] ${message}</p>`;
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+        
+        // 1. 检查Firebase配置
+        function checkFirebaseConfig() {
+            const logId = 'config-log';
+            log(logId, '=== 检查Firebase配置 ===');
+            log(logId, `API Key: ${firebaseConfig.apiKey}`);
+            log(logId, `Project ID: ${firebaseConfig.projectId}`);
+            log(logId, `Auth Domain: ${firebaseConfig.authDomain}`);
+            log(logId, `Database URL: ${firebaseConfig.databaseURL}`);
+            log(logId, `Storage Bucket: ${firebaseConfig.storageBucket}`);
+            log(logId, `App ID: ${firebaseConfig.appId}`);
+            
+            // 检查配置是否完整
+            const requiredFields = ['apiKey', 'projectId', 'authDomain', 'appId'];
+            let missingFields = [];
+            
+            requiredFields.forEach(field => {
+                if (!firebaseConfig[field]) {
+                    missingFields.push(field);
+                }
+            });
+            
+            if (missingFields.length > 0) {
+                log(logId, `❌ 缺少必要的配置字段: ${missingFields.join(', ')}`);
+            } else {
+                log(logId, '✅ 配置字段完整');
+            }
+        }
+        
+        // 2. 检查Firestore状态
+        function checkFirestoreStatus() {
+            const logId = 'firestore-log';
+            log(logId, '=== 检查Firestore状态 ===');
+            
+            try {
+                // 初始化Firebase
+                const app = firebase.initializeApp(firebaseConfig);
+                log(logId, '✅ Firebase应用初始化成功');
+                
+                // 获取Firestore实例
+                const db = firebase.firestore(app);
+                log(logId, '✅ Firestore实例获取成功');
+                
+                // 测试Firestore连接
+                log(logId, '正在测试Firestore连接...');
+                
+                // 尝试获取集合引用
+                const collectionRef = db.collection('test');
+                log(logId, '✅ 集合引用创建成功');
+                
+                // 尝试添加一条测试数据
+                collectionRef.add({ test: 'connection', timestamp: firebase.firestore.FieldValue.serverTimestamp() })
+                    .then(docRef => {
+                        log(logId, `✅ 测试数据添加成功，文档ID: ${docRef.id}`);
+                        
+                        // 尝试读取这条数据
+                        return docRef.get();
+                    })
+                    .then(doc => {
+                        if (doc.exists) {
+                            log(logId, `✅ 测试数据读取成功: ${JSON.stringify(doc.data())}`);
+                            
+                            // 删除测试数据
+                            return doc.ref.delete();
+                        } else {
+                            log(logId, '❌ 测试数据不存在');
+                        }
+                    })
+                    .then(() => {
+                        log(logId, '✅ 测试数据已删除');
+                        log(logId, '🎉 Firestore连接和操作测试通过！');
+                    })
+                    .catch(error => {
+                        log(logId, `❌ Firestore操作失败: ${error.message}`);
+                        log(logId, `错误代码: ${error.code}`);
+                        log(logId, `错误堆栈: ${error.stack}`);
+                        
+                        // 常见错误解析
+                        if (error.code === 'permission-denied') {
+                            log(logId, '💡 错误提示: 权限被拒绝，请检查Firebase安全规则');
+                            log(logId, '💡 解决方法: 在Firebase控制台中设置允许读写的安全规则');
+                        } else if (error.code === 'unavailable') {
+                            log(logId, '💡 错误提示: 服务不可用，请检查网络连接或Firebase服务状态');
+                        } else if (error.code === 'not-found') {
+                            log(logId, '💡 错误提示: 资源未找到，请检查Firestore数据库是否已启用');
+                        }
+                    });
+                    
+            } catch (error) {
+                log(logId, `❌ 初始化或配置失败: ${error.message}`);
+                log(logId, `错误堆栈: ${error.stack}`);
+            }
+        }
+        
+        // 3. 使用REST API添加数据（绕过SDK问题）
+        function addDataWithRest() {
+            const logId = 'rest-log';
+            log(logId, '=== 使用REST API添加数据 ===');
+            
+            const apiKey = firebaseConfig.apiKey;
+            const projectId = firebaseConfig.projectId;
+            const collectionPath = 'feedRecords';
+            
+            // REST API URL
+            const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${collectionPath}?key=${apiKey}`;
+            
+            // 要添加的数据
+            const data = {
+                fields: {
+                    time: {
+                        stringValue: new Date().toISOString()
+                    },
+                    amount: {
+                        integerValue: 120
+                    }
+                }
+            };
+            
+            log(logId, `API URL: ${url}`);
+            log(logId, `数据: ${JSON.stringify(data)}`);
+            
+            // 发送POST请求
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => {
+                log(logId, `响应状态: ${response.status}`);
+                log(logId, `响应状态文本: ${response.statusText}`);
+                
+                if (response.ok) {
+                    return response.json();
+                } else {
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+            })
+            .then(data => {
+                log(logId, `✅ REST API调用成功: ${JSON.stringify(data)}`);
+                log(logId, '🎉 数据已成功添加到Firestore！');
+            })
+            .catch(error => {
+                log(logId, `❌ REST API调用失败: ${error.message}`);
+                log(logId, `💡 错误提示: 请检查API Key、Project ID和Firestore数据库状态`);
+            });
+        }
+    </script>
+</body>
+</html>

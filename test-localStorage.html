@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>localStorage测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        button { padding: 10px 20px; margin: 5px; }
+        textarea { width: 100%; height: 200px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>localStorage测试</h1>
+        <div>
+            <button onclick="testLocalStorage()">测试localStorage</button>
+            <button onclick="addTestData()">添加测试数据</button>
+            <button onclick="clearData()">清除数据</button>
+            <button onclick="loadData()">加载数据</button>
+        </div>
+        <textarea id="log" placeholder="测试结果将显示在这里..."></textarea>
+        <div>
+            <h3>当前localStorage内容：</h3>
+            <pre id="currentData"></pre>
+        </div>
+    </div>
+
+    <script>
+        function log(message) {
+            const logArea = document.getElementById('log');
+            logArea.value += new Date().toLocaleTimeString() + ': ' + message + '\n';
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+
+        function displayCurrentData() {
+            const dataDiv = document.getElementById('currentData');
+            let content = '';
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                content += key + ': ' + localStorage.getItem(key) + '\n';
+            }
+            dataDiv.textContent = content || 'localStorage为空';
+        }
+
+        function testLocalStorage() {
+            log('开始测试localStorage...');
+            try {
+                const testKey = 'test_key';
+                const testValue = 'test_value';
+                
+                log('测试1: 设置localStorage');
+                localStorage.setItem(testKey, testValue);
+                log('✓ 设置成功');
+                
+                log('测试2: 获取localStorage');
+                const retrievedValue = localStorage.getItem(testKey);
+                if (retrievedValue === testValue) {
+                    log('✓ 获取成功: ' + retrievedValue);
+                } else {
+                    log('✗ 获取失败: 期望 ' + testValue + ', 实际 ' + retrievedValue);
+                }
+                
+                log('测试3: 移除localStorage');
+                localStorage.removeItem(testKey);
+                const removedValue = localStorage.getItem(testKey);
+                if (removedValue === null) {
+                    log('✓ 移除成功');
+                } else {
+                    log('✗ 移除失败');
+                }
+                
+                log('localStorage测试完成 ✓');
+            } catch (error) {
+                log('✗ localStorage测试失败: ' + error.message);
+            }
+            displayCurrentData();
+        }
+
+        function addTestData() {
+            try {
+                const testRecord = {
+                    id: Date.now(),
+                    time: new Date().toISOString(),
+                    amount: 120
+                };
+                
+                let existingRecords = localStorage.getItem('babyTimeFeedRecords');
+                if (existingRecords) {
+                    existingRecords = JSON.parse(existingRecords);
+                } else {
+                    existingRecords = [];
+                }
+                
+                existingRecords.push(testRecord);
+                localStorage.setItem('babyTimeFeedRecords', JSON.stringify(existingRecords));
+                
+                log('✓ 已添加测试记录');
+                displayCurrentData();
+            } catch (error) {
+                log('✗ 添加测试数据失败: ' + error.message);
+            }
+        }
+
+        function clearData() {
+            try {
+                localStorage.removeItem('babyTimeFeedRecords');
+                log('✓ 已清除测试数据');
+                displayCurrentData();
+            } catch (error) {
+                log('✗ 清除数据失败: ' + error.message);
+            }
+        }
+
+        function loadData() {
+            try {
+                const records = localStorage.getItem('babyTimeFeedRecords');
+                if (records) {
+                    const parsedRecords = JSON.parse(records);
+                    log('✓ 加载数据成功: ' + parsedRecords.length + ' 条记录');
+                    log('数据详情: ' + JSON.stringify(parsedRecords, null, 2));
+                } else {
+                    log('✗ 没有找到数据');
+                }
+                displayCurrentData();
+            } catch (error) {
+                log('✗ 加载数据失败: ' + error.message);
+            }
+        }
+
+        // 页面加载时显示当前数据
+        window.onload = function() {
+            log('页面加载完成，显示当前localStorage内容');
+            displayCurrentData();
+        };
+    </script>
+</body>
+</html>
